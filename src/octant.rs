@@ -37,18 +37,34 @@ impl Octant {
 
     /// Construct a root octant from 3D points
     pub fn from_points(points: &[Point]) -> Self {
-        use vecfx::*;
+        // Single-pass bounding-box min/max reduction with zero temporary Vec allocations.
+        let (first, rest) = points.split_first().expect("points must not be empty");
+        let (mut xmin, mut ymin, mut zmin) = (first[0], first[1], first[2]);
+        let (mut xmax, mut ymax, mut zmax) = (xmin, ymin, zmin);
 
-        // define the boundary in XYZ directions
-        let xs: Vec<_> = points.iter().map(|[x, _, _]| *x).collect();
-        let ys: Vec<_> = points.iter().map(|[_, y, _]| *y).collect();
-        let zs: Vec<_> = points.iter().map(|[_, _, z]| *z).collect();
-
-        let (xmin, ymin, zmin) = (xs.min(), ys.min(), zs.min());
-        let (xmax, ymax, zmax) = (xs.max(), ys.max(), zs.max());
+        for &[x, y, z] in rest {
+            if x < xmin {
+                xmin = x;
+            }
+            if x > xmax {
+                xmax = x;
+            }
+            if y < ymin {
+                ymin = y;
+            }
+            if y > ymax {
+                ymax = y;
+            }
+            if z < zmin {
+                zmin = z;
+            }
+            if z > zmax {
+                zmax = z;
+            }
+        }
 
         let (wx, wy, wz) = (xmax - xmin, ymax - ymin, zmax - zmin);
-        let width = [wx, wy, wz].max();
+        let width = wx.max(wy).max(wz);
 
         // Construct the root octant containg all points
         let mut o = Octant::new(0.5 * width);
