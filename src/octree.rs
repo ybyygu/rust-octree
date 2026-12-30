@@ -139,25 +139,10 @@ fn octree_create_child_octants(octant: &Octant, points: &[Point]) -> Vec<Octant>
 // morton encode
 #[inline]
 fn get_octant_cell_index(x: f64, y: f64, z: f64) -> usize {
-    // create lookup table, which could be faster
-    match (
-        z.is_sign_positive(),
-        y.is_sign_positive(),
-        x.is_sign_positive(),
-    ) {
-        (true, true, true) => 0,
-        (true, true, false) => 1,
-        (true, false, true) => 2,
-        (true, false, false) => 3,
-        (false, true, true) => 4,
-        (false, true, false) => 5,
-        (false, false, true) => 6,
-        (false, false, false) => 7,
-    }
-
-    // another way: using bit shift
-    // let bits = [z.is_sign_negative(), y.is_sign_negative(), x.is_sign_negative()];
-    // bits.iter().fold(0, |acc, &b| acc*2 + b as usize)
+    // Branchless 3D Morton octant encoding: zyx +++ => 0, ++- => 1, ..., --- => 7.
+    ((z.is_sign_negative() as usize) << 2)
+        | ((y.is_sign_negative() as usize) << 1)
+        | (x.is_sign_negative() as usize)
 }
 
 #[test]
@@ -179,21 +164,18 @@ fn test_octree_cell_index() {
 // morton decode
 #[inline]
 fn get_octant_cell_factor(index: usize) -> Point {
+    const FACTORS: [Point; 8] = [
+        [1.0, 1.0, 1.0],
+        [-1.0, 1.0, 1.0],
+        [1.0, -1.0, 1.0],
+        [-1.0, -1.0, 1.0],
+        [1.0, 1.0, -1.0],
+        [-1.0, 1.0, -1.0],
+        [1.0, -1.0, -1.0],
+        [-1.0, -1.0, -1.0],
+    ];
     debug_assert!(index < 8);
-    [
-        match (index & 0b001) == 0 {
-            true => 1.0,
-            false => -1.0,
-        },
-        match ((index & 0b010) >> 1) == 0 {
-            true => 1.0,
-            false => -1.0,
-        },
-        match ((index & 0b100) >> 2) == 0 {
-            true => 1.0,
-            false => -1.0,
-        },
-    ]
+    FACTORS[index & 7]
 }
 
 #[test]
