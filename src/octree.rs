@@ -196,13 +196,29 @@ fn test_octree_factor() {
     assert_eq!(1.0, x[2]);
 }
 
+/// Maximum tree depth (the root is at depth 0).
+///
+/// This bounds the build for points that are distinct but too close to be
+/// separated by bisection in f64.
+const MAX_DEPTH: usize = 64;
+
 impl Octree {
+    /// Return true if all points in the octant share the same coordinates.
+    fn is_coincident(&self, node: OctantId) -> bool {
+        let mut points = self[node].ipoints.iter().map(|&i| self.points[i]);
+        match points.next() {
+            Some(first) => points.all(|p| p == first),
+            None => true,
+        }
+    }
+
     /// Build octree by recursively dividing child octants
     ///
     /// * Parameters
     ///
     /// - bucket_size: the max number of points each octant holds before
-    /// stopping recursively dividing.
+    /// stopping recursively dividing. A leaf octant may hold more points than
+    /// this if they are coincident, or if the maximum tree depth is reached.
     pub fn build(&mut self, bucket_size: usize) {
         debug_assert!(bucket_size > 0, "invalid bucket_size: {}!", bucket_size);
 
@@ -210,10 +226,14 @@ impl Octree {
         let npoints = self.points.len();
         if npoints > bucket_size {
             let mut need_split = vec![root];
-            for depth in 0.. {
+            for depth in 0..MAX_DEPTH {
                 // 1. split into child octants
                 let mut remained = vec![];
                 for &parent_node in need_split.iter() {
+                    // coincident points can never be separated
+                    if self.is_coincident(parent_node) {
+                        continue;
+                    }
                     self.split_octant(parent_node);
                     for &child_node in &self[parent_node].children {
                         let octant = &self[child_node];
@@ -233,6 +253,9 @@ impl Octree {
                     debug!("octree built after {:?} cycles.", depth);
                     break;
                 }
+            }
+            if !need_split.is_empty() {
+                warn!("octree build: max depth {} reached.", MAX_DEPTH);
             }
         }
 
