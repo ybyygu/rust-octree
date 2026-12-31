@@ -1,14 +1,15 @@
 # [[file:octree.note::7f4a6982][7f4a6982]]
 [package]
 name = "octree"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
+rust-version = "1.56"
 authors = ["Wenping Guo <ybyygu@gmail.com>"]
 description = "Octree algorithm for nearest neighbor search in 3D space"
 homepage = "https://github.com/ybyygu/rust-octree"
 repository = "https://github.com/ybyygu/rust-octree"
 readme = "README.md"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [dependencies]
 log = "0.4"
