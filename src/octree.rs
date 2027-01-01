@@ -414,8 +414,8 @@ impl Octree {
         // step 1: record all nearby points by octree search
         let mut pts_maybe: Vec<usize> = vec![];
         let mut nodes_to_visit = vec![self.root()];
+        let mut todo = vec![];
         loop {
-            let mut todo = vec![];
             for &parent in nodes_to_visit.iter() {
                 let octant = &self[parent];
                 match query.relation(&octant) {
@@ -443,7 +443,7 @@ impl Octree {
             }
 
             nodes_to_visit.clear();
-            nodes_to_visit.extend(todo.iter());
+            std::mem::swap(&mut nodes_to_visit, &mut todo);
         }
 
         // step 2: linear search
